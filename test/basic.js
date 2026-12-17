@@ -708,11 +708,10 @@ test('exclusive transaction waiting while the db closes throws', async function 
   const db = await create()
 
   await db.exclusiveTransaction()
-  const waiting = db.exclusiveTransaction()
+  const waiting = t.exception(db.exclusiveTransaction(), /Hyperdb is closed/)
 
   await db.close()
-
-  await t.exception(waiting, /Hyperdb is closed/)
+  await waiting
 })
 
 test('enum as key type', async function ({ create }, t) {

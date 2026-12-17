@@ -471,6 +471,8 @@ class HyperDB {
 
   // in future major, lets move transaction to be exclusive (aka sync) always
   async exclusiveTransaction(options) {
+    maybeClosed(this)
+
     await this.engine.enter()
 
     if (this.closing) {

@@ -473,15 +473,16 @@ class HyperDB {
   async exclusiveTransaction(options) {
     maybeClosed(this)
 
-    await this.engine.enter()
+    const engine = this.engine
+    await engine.enter()
 
     if (this.closing) {
-      this.engine.exit()
+      engine.exit()
       maybeClosed(this)
     }
 
-    this.engine.tx = this.transaction(options)
-    return this.engine.tx
+    engine.tx = this.transaction(options)
+    return engine.tx
   }
 
   transaction(options) {

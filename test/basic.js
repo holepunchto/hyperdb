@@ -704,6 +704,17 @@ test('exclusive transaction on a closed db throws', async function ({ create }, 
   await t.exception(db.exclusiveTransaction(), /Hyperdb is closed/)
 })
 
+test('exclusive transaction waiting while the db closes throws', async function ({ create }, t) {
+  const db = await create()
+
+  await db.exclusiveTransaction()
+  const waiting = db.exclusiveTransaction()
+
+  await db.close()
+
+  await t.exception(waiting, /Hyperdb is closed/)
+})
+
 test('enum as key type', async function ({ create }, t) {
   const db = await create({ fixture: 6 })
   const builder = require('./fixtures/generated/6/hyperschema')

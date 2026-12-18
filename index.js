@@ -394,6 +394,11 @@ class HyperDB {
   diff(collectionName, query = {}) {
     maybeClosed(this)
 
+    if (typeof collectionName !== 'string') {
+      const { from = { key: null, length: 0 } } = collectionName || {}
+      return this.engine.diffAll(this.engineSnapshot, this.versions, this.definition, from)
+    }
+
     const collection = this.definition.resolveCollection(collectionName)
 
     if (collection === null) {

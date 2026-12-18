@@ -192,10 +192,74 @@ test.bee2('diff - closed db throws', async function ({ create }, t) {
   t.exception(() => db.diff('@db/members'), /Hyperdb is closed/)
 })
 
+test.bee2('diff - whole view', async function ({ build }, t) {
+  const db = await build(createDB)
+  await db.ready()
+
+  await db.insert('@db/members', { id: 'maf', age: 50 })
+  await db.insert('@db/members', { id: 'kasper', age: 30 })
+  await db.insert('@db/profiles', { id: 'maf', bio: 'hello' })
+  await db.flush()
+
+  const from = db.engine.head()
+
+  await db.insert('@db/members', { id: 'maf', age: 51 })
+  await db.delete('@db/members', { id: 'kasper' })
+  await db.insert('@db/profiles', { id: 'andrew', bio: 'hi' })
+  await db.flush()
+
+  t.alike(await toArray(db.diff({ from })), [
+    { collection: '@db/members', left: { id: 'kasper', age: 30 }, right: null },
+    { collection: '@db/members', left: { id: 'maf', age: 50 }, right: { id: 'maf', age: 51 } },
+    { collection: '@db/profiles', left: null, right: { id: 'andrew', bio: 'hi' } }
+  ])
+
+  t.alike(await toArray(db.diff()), [
+    { collection: '@db/members', left: null, right: { id: 'maf', age: 51 } },
+    { collection: '@db/profiles', left: null, right: { id: 'andrew', bio: 'hi' } },
+    { collection: '@db/profiles', left: null, right: { id: 'maf', bio: 'hello' } }
+  ])
+
+  await db.close()
+
+  function createDB(HyperDB, Hyperschema, paths) {
+    const schema = Hyperschema.from(paths.schema)
+    const ns = schema.namespace('db')
+
+    ns.register({
+      name: 'member',
+      fields: [
+        { name: 'id', type: 'string', required: true },
+        { name: 'age', type: 'uint', required: true }
+      ]
+    })
+
+    ns.register({
+      name: 'profile',
+      fields: [
+        { name: 'id', type: 'string', required: true },
+        { name: 'bio', type: 'string', required: true }
+      ]
+    })
+
+    Hyperschema.toDisk(schema)
+
+    const db = HyperDB.from(paths.schema, paths.db)
+    const dbNs = db.namespace('db')
+
+    dbNs.collections.register({ name: 'members', schema: '@db/member', key: ['id'] })
+    dbNs.indexes.register({ name: 'members-by-age', collection: '@db/members', key: ['age'] })
+    dbNs.collections.register({ name: 'profiles', schema: '@db/profile', key: ['id'] })
+
+    HyperDB.toDisk(db)
+  }
+})
+
 test.rocks('diff - not supported', async function ({ create }, t) {
   const db = await create()
 
   t.exception(() => db.diff('@db/members'), /Not supported/)
+  t.exception(() => db.diff(), /Not supported/)
 
   await db.close()
 })

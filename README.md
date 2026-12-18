@@ -272,6 +272,20 @@ yet are not included.
 
 Only supported with the Hyperbee2 engine.
 
+#### `const stream = db.diff(query = {})`
+
+Same as above, but for every collection in the database at once, in one pass.
+Each entry also names its collection:
+
+```
+{ collection: '@ns/name', left, right }
+```
+
+The `query` only takes `from`. Entries are streamed in key order, which groups
+them by collection. Index entries are not included.
+
+Only supported with the Hyperbee2 engine.
+
 #### `await db.flush()`
 
 Flush all changes to the db

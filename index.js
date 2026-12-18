@@ -471,15 +471,18 @@ class HyperDB {
 
   // in future major, lets move transaction to be exclusive (aka sync) always
   async exclusiveTransaction(options) {
-    await this.engine.enter()
+    maybeClosed(this)
+
+    const engine = this.engine
+    await engine.enter()
 
     if (this.closing) {
-      this.engine.exit()
+      engine.exit()
       maybeClosed(this)
     }
 
-    this.engine.tx = this.transaction(options)
-    return this.engine.tx
+    engine.tx = this.transaction(options)
+    return engine.tx
   }
 
   transaction(options) {
